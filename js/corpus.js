@@ -126,31 +126,72 @@ export function extractVocab(text, limit = 18) {
     .slice(0, limit);
 }
 
-export function styleNotes(profile) {
+export function styleNotes(profile, lang = "en") {
+  const ru = lang === "ru";
   const notes = [];
   if (profile.dialect === "homeric") {
-    notes.push("Use epic diction: uncontracted vowels, κε for ἄν, and forms like -οιο / -οισι when you invent examples.");
-    notes.push("Explain formulae, epithets, and meter only when the student asks or a line needs it.");
+    notes.push(
+      ru
+        ? "Держи эпический слог: нестяжённые гласные, κε вместо ἄν и формы вроде -οιο / -οισι."
+        : "Use epic diction: uncontracted vowels, κε for ἄν, and forms like -οιο / -οισι when you invent examples."
+    );
+    notes.push(
+      ru
+        ? "Формулы, эпитеты и метр объясняй только если ученик спросит или строка этого требует."
+        : "Explain formulae, epithets, and meter only when the student asks or a line needs it."
+    );
   } else if (profile.dialect === "koine") {
-    notes.push("Keep syntax close to Koine narrative: shorter clauses, ἵνα + subjunctive, and everyday Hellenistic vocabulary.");
-    notes.push("Do not force Attic optatives or heavy particles unless the loaded text uses them.");
+    notes.push(
+      ru
+        ? "Держи синтаксис ближе к повести койне: короткие фразы, ἵνα + сослагательное, обычная эллинистическая лексика."
+        : "Keep syntax close to Koine narrative: shorter clauses, ἵνα + subjunctive, and everyday Hellenistic vocabulary."
+    );
+    notes.push(
+      ru
+        ? "Не навязывай аттический оптатив и тяжёлые частицы, если их нет в тексте."
+        : "Do not force Attic optatives or heavy particles unless the loaded text uses them."
+    );
   } else if (profile.dialect === "ionic") {
-    notes.push("Prefer Ionic η where Attic has long α, and a slightly more open, Herodotean prose rhythm.");
+    notes.push(
+      ru
+        ? "Предпочитай ионийское η там, где в аттическом долгая α, и более открытый геродотовский ритм."
+        : "Prefer Ionic η where Attic has long α, and a slightly more open, Herodotean prose rhythm."
+    );
   } else {
-    notes.push("Stay in Attic classroom prose: μέν/δέ, ἄν with subjunctive or optative, and contracted verbs.");
+    notes.push(
+      ru
+        ? "Оставайся в учебной аттической прозе: μέν/δέ, ἄν с сослагательным или желательным, стяжённые глаголы."
+        : "Stay in Attic classroom prose: μέν/δέ, ἄν with subjunctive or optative, and contracted verbs."
+    );
   }
 
   if (profile.avgSentenceLen > 22) {
-    notes.push("The loaded text uses long sentences. Break them into clauses before asking for a full translation.");
+    notes.push(
+      ru
+        ? "В тексте длинные фразы. Сначала разбери их по частям, потом проси полный перевод."
+        : "The loaded text uses long sentences. Break them into clauses before asking for a full translation."
+    );
   } else if (profile.avgSentenceLen < 10) {
-    notes.push("The loaded text is compact. Ask for short, complete Greek answers in the same rhythm.");
+    notes.push(
+      ru
+        ? "Текст короткий. Проси такие же краткие законченные греческие ответы."
+        : "The loaded text is compact. Ask for short, complete Greek answers in the same rhythm."
+    );
   }
 
   if (profile.particles.length) {
-    notes.push(`Reuse the text's own particles when modeling Greek: ${profile.particles.join(", ")}.`);
+    notes.push(
+      ru
+        ? `В примерах используй частицы самого текста: ${profile.particles.join(", ")}.`
+        : `Reuse the text's own particles when modeling Greek: ${profile.particles.join(", ")}.`
+    );
   }
   if (profile.vocab.length) {
-    notes.push(`Prefer vocabulary from the loaded text, especially: ${profile.vocab.slice(0, 8).map((v) => v.form).join(", ")}.`);
+    notes.push(
+      ru
+        ? `Опирайся на словарь текста, особенно: ${profile.vocab.slice(0, 8).map((v) => v.form).join(", ")}.`
+        : `Prefer vocabulary from the loaded text, especially: ${profile.vocab.slice(0, 8).map((v) => v.form).join(", ")}.`
+    );
   }
   return notes;
 }
@@ -335,11 +376,15 @@ export function answersMatch(given, expected) {
   if (g === e) return true;
   const aliases = {
     "human being": ["human", "person", "man", "человек"],
-    "i am": ["i am"],
+    "i am": ["i am", "я есмь", "я есть"],
     "the word": ["word", "the word", "слово"],
     hello: ["hello", "greetings", "rejoice", "привет"],
     teacher: ["teacher", "учитель"],
     student: ["student", "ученик"],
+    "you are a student": ["you are a student", "ты ученик", "ты ученица"],
+    "they say": ["they say", "они говорят"],
+    "i write the word": ["i write the word", "я пишу слово"],
+    "and the word was god": ["and the word was god", "и бог был слово", "и слово было бог"],
   };
   return (aliases[e] || []).includes(g);
 }

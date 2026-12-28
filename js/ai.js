@@ -200,7 +200,7 @@ export async function chatComplete(messages, settings, onDelta) {
   throw new Error("Unknown provider");
 }
 
-export function buildSystemPrompt({ settings, corpus, lessonTitle }) {
+export function buildSystemPrompt({ settings, corpus, lessonTitle, voiceMode }) {
   const explainLang = settings.explainLang === "ru" ? "Russian" : "English";
   const level = settings.level || "beginner";
   const lines = [
@@ -215,6 +215,11 @@ export function buildSystemPrompt({ settings, corpus, lessonTitle }) {
     "Never invent a citation. If you quote, use well-known public-domain lines or the loaded text.",
     "If asked for a hint, give a clue rather than the full answer.",
   ];
+  if (voiceMode) {
+    lines.push("This is a spoken conversation. Keep replies short enough to say aloud: usually 2 to 5 sentences.");
+    lines.push("Do not use markdown, bullet lists, or long tables. Write as speech.");
+    lines.push("If the student answers in Russian or English, still invite a short Greek phrase when it helps.");
+  }
   if (lessonTitle) lines.push(`Current lesson: ${lessonTitle}.`);
   if (corpus) {
     lines.push("A study text is loaded. Adapt your style to it.");

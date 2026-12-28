@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Glaux — Ancient Greek tutor</title>
-  <meta name="description" content="A Duolingo-style Ancient Greek tutor that adapts to the texts you load." />
+  <title>Glaux — репетитор древнегреческого</title>
+  <meta name="description" content="Голосовой репетитор древнегреческого, который подстраивается под загруженный текст." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:wght@400;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -26,29 +26,29 @@
         </div>
         <div>
           <h1 id="brand-name">Glaux</h1>
-          <p id="brand-tag">Ancient Greek tutor</p>
+          <p id="brand-tag">Репетитор древнегреческого</p>
         </div>
       </div>
       <div class="stats">
         <div class="pill" id="xp-pill">0 XP</div>
         <div class="pill" id="streak-pill">0</div>
-        <button class="icon-btn" id="settings-btn" type="button">Settings</button>
+        <button class="icon-btn" id="settings-btn" type="button">Настройки</button>
       </div>
     </header>
 
     <section class="view active" id="view-home">
       <div class="hero">
         <div>
-          <h2 id="hero-title">Learn Ancient Greek the way a tutor would teach it.</h2>
-          <p id="hero-copy">Short lessons, a patient conversation partner, and a Library that lets Glaux follow the style of the text you actually want to read.</p>
+          <h2 id="hero-title">Древнегреческий так, как учил бы живой репетитор.</h2>
+          <p id="hero-copy">Можно говорить вслух, писать в чат и загружать текст, под стиль которого Glaux подстроит объяснения.</p>
           <div class="hero-actions">
-            <button class="primary" id="continue-btn" type="button">Continue</button>
-            <button class="ghost" id="open-tutor-btn" type="button">Talk to Glaux</button>
+            <button class="primary" id="continue-btn" type="button">Продолжить</button>
+            <button class="ghost" id="open-tutor-btn" type="button">Говорить с Glaux</button>
           </div>
         </div>
         <div class="panel" id="home-corpus">
-          <h3 id="active-text-label">Active text</h3>
-          <p class="muted" id="home-corpus-copy">No text loaded yet.</p>
+          <h3 id="active-text-label">Текущий текст</h3>
+          <p class="muted" id="home-corpus-copy">Текст ещё не загружен.</p>
         </div>
       </div>
       <div class="path" id="lesson-path"></div>
@@ -57,15 +57,15 @@
     <section class="view" id="view-lesson">
       <div class="panel exercise">
         <div class="row" style="justify-content:space-between">
-          <button class="ghost" id="leave-lesson" type="button">Learn</button>
+          <button class="ghost" id="leave-lesson" type="button">Учёба</button>
           <strong id="lesson-progress">1 / 6</strong>
         </div>
         <div class="prompt" id="exercise-prompt"></div>
         <div id="exercise-body"></div>
         <div class="feedback" id="exercise-feedback"></div>
         <div class="lesson-actions">
-          <button class="primary" id="check-btn" type="button">Check</button>
-          <button class="ghost hidden" id="next-btn" type="button">Continue</button>
+          <button class="primary" id="check-btn" type="button">Проверить</button>
+          <button class="ghost hidden" id="next-btn" type="button">Дальше</button>
         </div>
       </div>
     </section>
@@ -73,21 +73,42 @@
     <section class="view" id="view-tutor">
       <div class="chat-shell">
         <div class="chat-head">
+          <div class="mode-switch">
+            <button class="chip active" id="voice-mode-btn" type="button">Голос</button>
+            <button class="chip" id="text-mode-btn" type="button">Текст</button>
+          </div>
           <div class="chips" id="tutor-chips"></div>
           <div class="row" style="margin-top:8px">
-            <button class="ghost" id="signin-btn" type="button">Sign in for AI</button>
+            <button class="ghost" id="signin-btn" type="button">Войти для ИИ</button>
             <span class="muted" id="ai-status"></span>
           </div>
         </div>
+        <div class="voice-stage" id="voice-stage">
+          <div class="voice-orb" id="voice-orb" aria-hidden="true"></div>
+          <p class="voice-status" id="voice-status">Нажмите и говорите</p>
+          <p class="muted" id="voice-hint">Говорите с Glaux вслух. Переписка остаётся запасным режимом.</p>
+          <div class="voice-actions">
+            <button class="mic-btn" id="mic-btn" type="button">🎙</button>
+            <button class="ghost" id="hear-again-btn" type="button">Повторить</button>
+            <button class="ghost" id="stop-voice-btn" type="button">Стоп</button>
+          </div>
+          <label class="listen-lang" id="listen-lang-label">Я говорю
+            <select id="listen-lang">
+              <option value="ru-RU">по-русски</option>
+              <option value="el-GR">по-гречески</option>
+              <option value="en-US">по-английски</option>
+            </select>
+          </label>
+        </div>
         <div class="messages" id="messages"></div>
-        <div class="composer">
+        <div class="composer" id="composer">
           <div class="composer-tools">
-            <button class="ghost" id="keyboard-btn" type="button">Greek keys</button>
+            <button class="ghost" id="keyboard-btn" type="button">Греческие буквы</button>
           </div>
           <div class="keyboard" id="keyboard"></div>
           <div class="composer-row" style="margin-top:8px">
             <input id="chat-input" autocomplete="off" />
-            <button class="primary" id="send-btn" type="button">Send</button>
+            <button class="primary" id="send-btn" type="button">Отправить</button>
           </div>
         </div>
       </div>
@@ -96,22 +117,22 @@
     <section class="view" id="view-library">
       <div class="library-grid">
         <div class="panel">
-          <h2 id="load-text-label">Load a text</h2>
+          <h2 id="load-text-label">Загрузить текст</h2>
           <textarea id="corpus-input"></textarea>
           <div class="row" style="margin-top:10px">
             <label class="ghost" style="display:inline-flex;align-items:center">
-              <input id="file-input" type="file" accept=".txt,.md,text/plain" hidden />
-              <span id="upload-label">Upload .txt or .md</span>
+              <input id="file-input" type="file" accept=".txt,.md,.pdf,text/plain,application/pdf" hidden />
+              <span id="upload-label">Загрузить .txt, .md или PDF</span>
             </label>
-            <button class="primary" id="analyze-btn" type="button">Use this text</button>
-            <button class="ghost" id="clear-corpus-btn" type="button">Clear text</button>
+            <button class="primary" id="analyze-btn" type="button">Взять этот текст</button>
+            <button class="ghost" id="clear-corpus-btn" type="button">Убрать текст</button>
           </div>
           <p class="muted" id="library-status"></p>
-          <h3 id="samples-label">Sample texts</h3>
+          <h3 id="samples-label">Образцы</h3>
           <div class="sample-list" id="sample-list"></div>
         </div>
         <div class="panel">
-          <h2 id="style-label">How Glaux will adapt</h2>
+          <h2 id="style-label">Как Glaux подстроится</h2>
           <div id="corpus-profile"></div>
         </div>
       </div>
@@ -120,7 +141,7 @@
     <section class="view" id="view-practice">
       <div class="practice-grid">
         <div class="panel">
-          <h2 id="cards-label">Flashcards</h2>
+          <h2 id="cards-label">Карточки</h2>
           <div class="practice-card" id="flashcard">
             <div>
               <div class="front" id="card-front">λόγος</div>
@@ -128,13 +149,13 @@
             </div>
           </div>
           <div class="row" style="margin-top:12px">
-            <button class="ghost" id="show-card" type="button">Show answer</button>
-            <button class="primary" id="knew-card" type="button">I knew it</button>
-            <button class="ghost" id="again-card" type="button">Again</button>
+            <button class="ghost" id="show-card" type="button">Показать ответ</button>
+            <button class="primary" id="knew-card" type="button">Знала</button>
+            <button class="ghost" id="again-card" type="button">Ещё раз</button>
           </div>
         </div>
         <div class="panel">
-          <h2 id="quiz-label">Quick quiz</h2>
+          <h2 id="quiz-label">Короткий тест</h2>
           <p class="prompt" id="quiz-prompt"></p>
           <div class="options" id="quiz-options"></div>
           <p class="feedback" id="quiz-feedback"></p>
@@ -144,52 +165,53 @@
   </div>
 
   <nav class="nav">
-    <button class="active" data-view="home" type="button">Learn</button>
-    <button data-view="tutor" type="button">Tutor</button>
-    <button data-view="library" type="button">Library</button>
-    <button data-view="practice" type="button">Practice</button>
+    <button class="active" data-view="home" type="button">Учёба</button>
+    <button data-view="tutor" type="button">Репетитор</button>
+    <button data-view="library" type="button">Тексты</button>
+    <button data-view="practice" type="button">Практика</button>
   </nav>
 
   <div class="drawer" id="settings-drawer">
     <form class="drawer-card" id="settings-form">
-      <h2 id="settings-title">Settings</h2>
-      <label>Interface language
+      <h2 id="settings-title">Настройки</h2>
+      <label id="ui-lang-label">Язык интерфейса
         <select id="ui-lang">
-          <option value="en">English</option>
           <option value="ru">Русский</option>
+          <option value="en">English</option>
         </select>
       </label>
-      <label>Explanation language
+      <label id="explain-lang-label">Язык объяснений
         <select id="explain-lang">
-          <option value="en">English</option>
           <option value="ru">Русский</option>
+          <option value="en">English</option>
         </select>
       </label>
-      <label>Level
+      <label id="level-label">Уровень
         <select id="level">
-          <option value="beginner">Beginner</option>
-          <option value="intermediate">Intermediate</option>
-          <option value="advanced">Advanced</option>
+          <option value="beginner">Начальный</option>
+          <option value="intermediate">Средний</option>
+          <option value="advanced">Продвинутый</option>
         </select>
       </label>
-      <label>AI provider
+      <label id="provider-label">Провайдер ИИ
         <select id="provider">
-          <option value="puter">Puter (sign in, no key in this site)</option>
+          <option value="puter">Puter (вход без ключа на этом сайте)</option>
           <option value="openrouter">OpenRouter</option>
           <option value="groq">Groq</option>
           <option value="gemini">Google Gemini</option>
         </select>
       </label>
-      <label>API key
+      <label id="api-key-label">Ключ API
         <input id="api-key" type="password" autocomplete="off" />
       </label>
-      <label>Model
+      <label id="model-label">Модель
         <input id="model" />
       </label>
+      <p class="muted" id="puter-what"></p>
       <p class="muted" id="puter-hint"></p>
       <div class="row">
-        <button class="primary" type="submit">Save</button>
-        <button class="ghost" id="close-settings" type="button">Close</button>
+        <button class="primary" type="submit">Сохранить</button>
+        <button class="ghost" id="close-settings" type="button">Закрыть</button>
       </div>
     </form>
   </div>

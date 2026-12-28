@@ -217,9 +217,87 @@ textarea { min-height: 160px; resize: vertical; }
 
 .chat-shell {
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto auto 1fr auto;
   min-height: 68vh;
   overflow: hidden;
+}
+
+.mode-switch {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.chip.active {
+  background: var(--sea);
+  color: white;
+}
+
+.voice-stage {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 18px 16px 8px;
+  background: #fbf7ef;
+  border-bottom: 1px solid var(--line);
+}
+
+.voice-orb {
+  width: 86px;
+  height: 86px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #7ec8c4, #1f6f78);
+  box-shadow: 0 0 0 10px rgba(31, 111, 120, 0.08);
+}
+
+.voice-orb.listening {
+  animation: pulse 1.1s ease-in-out infinite;
+  background: radial-gradient(circle at 35% 30%, #f0c36a, #c4922a);
+}
+
+.voice-orb.speaking {
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.voice-status {
+  margin: 0;
+  font-weight: 700;
+}
+
+.voice-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.mic-btn {
+  width: 72px;
+  height: 72px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sea);
+  color: white;
+  font-size: 1.8rem;
+}
+
+.mic-btn.hot {
+  background: var(--gold);
+}
+
+.listen-lang {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--muted);
+}
+
+.listen-lang select {
+  width: auto;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
 }
 
 .chat-head, .composer {

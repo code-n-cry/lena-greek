@@ -1,6 +1,8 @@
-import { CORE_CARDS, I18N, LESSONS, SAMPLE_TEXTS } from "./data.js";
-import { analyzeCorpus, answersMatch, greekRatio, lookupGloss } from "./corpus.js";
+import { CORE_CARDS, GLOSS_RU, I18N, LESSONS, OPTION_RU, SAMPLE_TEXTS } from "./data.js";
+import { analyzeCorpus, answersMatch, greekRatio, lookupGloss, styleNotes } from "./corpus.js";
 import { buildSystemPrompt, chatComplete, defaultModel, localTutorReply, puterSignedIn, signInPuter } from "./ai.js";
+import { canListen, finishPuterListen, speakText, startListening, stopListening, stopSpeaking } from "./voice.js";
+import { extractPdfText } from "./pdf.js";
 
 const STORE = "glaux-tutor-v1";
 
@@ -21,9 +23,13 @@ const state = {
   cardIndex: 0,
   cardFlipped: false,
   quiz: null,
+  tutorMode: "voice",
+  listening: false,
+  lastSpoken: "",
+  listenEngine: "",
   settings: {
-    uiLang: "en",
-    explainLang: "en",
+    uiLang: "ru",
+    explainLang: "ru",
     level: "beginner",
     provider: "puter",
     apiKey: "",
@@ -34,6 +40,15 @@ const state = {
 const $ = (id) => document.getElementById(id);
 const t = (key) => I18N[state.settings.uiLang][key] || I18N.en[key] || key;
 const loc = (value) => (typeof value === "string" ? value : value[state.settings.uiLang] || value.en);
+const locOption = (value) => (state.settings.uiLang === "ru" ? OPTION_RU[value] || value : value);
+const locGloss = (value) => (state.settings.uiLang === "ru" ? GLOSS_RU[value] || value : value);
+const sampleTitle = (sample) => (state.settings.uiLang === "ru" ? sample.titleRu || sample.title : sample.title);
+const locDialect = (dialect) =>
+  state.settings.uiLang === "ru"
+    ? { attic: "аттический", koine: "койне", homeric: "гомеровский", ionic: "ионийский" }[dialect] || dialect
+    : dialect;
+const locConfidence = (value) =>
+  state.settings.uiLang === "ru" ? { high: "высокая", medium: "средняя", low: "низкая" }[value] || value : value;
 
 function loadState() {
   try {
@@ -46,7 +61,12 @@ function loadState() {
       corpus: saved.corpus || null,
       chat: saved.chat || [],
       settings: { ...state.settings, ...(saved.settings || {}) },
+      tutorMode: saved.tutorMode || "voice",
     });
+    if (!saved.langMigrated) {
+      state.settings.uiLang = "ru";
+      state.settings.explainLang = "ru";
+    }
   } catch {
     /* keep defaults */
   }
@@ -63,6 +83,8 @@ function saveState() {
       corpus: state.corpus,
       chat: state.chat.slice(-40),
       settings: state.settings,
+      tutorMode: state.tutorMode,
+      langMigrated: true,
     })
   );
 }
@@ -97,6 +119,9 @@ function setView(view) {
   if (view === "tutor") {
     renderChat();
     updateAiStatus();
+    renderTutorMode();
+  } else {
+    stopVoiceSession();
   }
   if (view === "library") renderLibrary();
   if (view === "home") renderHome();
@@ -120,8 +145,24 @@ function applyI18n() {
       : "Learn Ancient Greek the way a tutor would teach it.";
   $("hero-copy").textContent =
     state.settings.uiLang === "ru"
-      ? "Короткие уроки, спокойный собеседник и тексты, под стиль которых Glaux подстраивает объяснения."
-      : "Short lessons, a patient conversation partner, and a Library that lets Glaux follow the style of the text you actually want to read.";
+      ? "Можно говорить вслух, писать в чат и загружать текст, под стиль которого Glaux подстроит объяснения."
+      : "Talk out loud, type in chat, and load a text so Glaux can follow that author's style.";
+  $("voice-mode-btn").textContent = t("voiceMode");
+  $("text-mode-btn").textContent = t("textMode");
+  $("voice-hint").textContent = t("voiceHint");
+  $("hear-again-btn").textContent = t("hearAgain");
+  $("stop-voice-btn").textContent = t("stopVoice");
+  $("puter-what").textContent = t("puterWhat");
+  $("ui-lang-label").childNodes[0].textContent = `${t("uiLang")} `;
+  $("explain-lang-label").childNodes[0].textContent = `${t("explainLang")} `;
+  $("level-label").childNodes[0].textContent = `${t("level")} `;
+  $("provider-label").childNodes[0].textContent = `${t("provider")} `;
+  $("api-key-label").childNodes[0].textContent = `${t("apiKey")} `;
+  $("model-label").childNodes[0].textContent = `${t("model")} `;
+  $("level").options[0].textContent = t("beginner");
+  $("level").options[1].textContent = t("intermediate");
+  $("level").options[2].textContent = t("advanced");
+  $("provider").options[0].textContent = t("providerPuter");
   $("active-text-label").textContent = t("activeText");
   $("leave-lesson").textContent = t("home");
   $("check-btn").textContent = t("check");
@@ -134,6 +175,7 @@ function applyI18n() {
   $("load-text-label").textContent = t("loadText");
   $("corpus-input").placeholder = t("pasteHere");
   $("upload-label").textContent = t("upload");
+  $("listen-lang-label").childNodes[0].textContent = `${t("listenLang")} `;
   $("analyze-btn").textContent = t("analyze");
   $("clear-corpus-btn").textContent = t("clearText");
   $("samples-label").textContent = t("samples");
@@ -188,7 +230,7 @@ function renderHome() {
       <div class="node">✦</div>
       <div>
         <h3>${t("customPath")}: ${state.corpus.title}</h3>
-        <p>${state.corpus.dialect} · ${state.corpus.vocab.length} ${t("vocab").toLowerCase()}</p>
+        <p>${locDialect(state.corpus.dialect)} · ${state.corpus.vocab.length} ${t("vocab").toLowerCase()}</p>
       </div>
       <button class="primary" type="button">${t("startReading")}</button>
     `;
@@ -204,7 +246,7 @@ function renderHome() {
   }
 
   $("home-corpus-copy").textContent = state.corpus
-    ? `${state.corpus.title} · ${state.corpus.dialect}`
+    ? `${state.corpus.title} · ${locDialect(state.corpus.dialect)}`
     : t("noCorpus");
 }
 
@@ -245,7 +287,8 @@ function renderExercise() {
       const btn = document.createElement("button");
       btn.className = "option greek";
       btn.type = "button";
-      btn.textContent = option;
+      btn.textContent = locOption(option);
+      btn.dataset.value = option;
       btn.addEventListener("click", () => {
         if (state.checked) return;
         state.selected = option;
@@ -279,7 +322,8 @@ function renderExercise() {
       const btn = document.createElement("button");
       btn.className = "pair greek";
       btn.type = "button";
-      btn.textContent = label;
+      btn.textContent = locOption(label);
+      btn.dataset.value = label;
       btn.addEventListener("click", () => onMatchClick(btn, exercise));
       grid.appendChild(btn);
     });
@@ -299,8 +343,8 @@ function onMatchClick(btn, exercise) {
     state.selected = null;
     return;
   }
-  const a = state.selected.textContent;
-  const b = btn.textContent;
+  const a = state.selected.dataset.value;
+  const b = btn.dataset.value;
   const ok = exercise.pairs.some(
     ([left, right]) => (left === a && right === b) || (left === b && right === a)
   );
@@ -329,19 +373,22 @@ function gradeExercise() {
   if (exercise.type === "choice") {
     ok = state.selected === exercise.answer;
     document.querySelectorAll(".option").forEach((el) => {
-      if (el.textContent === exercise.answer) el.classList.add("good");
-      if (el.textContent === state.selected && !ok) el.classList.add("bad");
+      if (el.dataset.value === exercise.answer) el.classList.add("good");
+      if (el.dataset.value === state.selected && !ok) el.classList.add("bad");
     });
   } else if (exercise.type === "type-greek" || exercise.type === "type-en") {
     const given = $("typed-answer")?.value || "";
-    ok = answersMatch(given, exercise.answer);
+    ok =
+      answersMatch(given, exercise.answer) ||
+      answersMatch(given, locOption(exercise.answer)) ||
+      answersMatch(given, locGloss(exercise.answer));
   } else if (exercise.type === "match") {
     ok = state.matched.length >= exercise.pairs.length * 2;
     expected = exercise.pairs.map((pair) => pair.join(" = ")).join("; ");
   }
   state.checked = true;
   const feedback = $("exercise-feedback");
-  feedback.textContent = ok ? t("correct") : `${t("incorrect")} ${expected}`;
+  feedback.textContent = ok ? t("correct") : `${t("incorrect")} ${locOption(expected) || expected}`;
   feedback.className = `feedback ${ok ? "good" : "bad"}`;
   $("check-btn").classList.add("hidden");
   $("next-btn").classList.remove("hidden");
@@ -358,6 +405,92 @@ function nextExercise() {
   addXp(20);
   saveState();
   setView("home");
+}
+
+function renderTutorMode() {
+  const voice = state.tutorMode === "voice";
+  $("voice-stage")?.classList.toggle("hidden", !voice);
+  $("composer")?.classList.toggle("hidden", voice);
+  $("voice-mode-btn")?.classList.toggle("active", voice);
+  $("text-mode-btn")?.classList.toggle("active", !voice);
+  if (voice && $("voice-status") && !state.listening) {
+    $("voice-status").textContent = t("tapToTalk");
+  }
+}
+
+function stopVoiceSession() {
+  state.listening = false;
+  stopListening();
+  stopSpeaking();
+  $("voice-orb")?.classList.remove("listening", "speaking");
+  $("mic-btn")?.classList.remove("hot");
+}
+
+async function speakTutor(text) {
+  if (state.tutorMode !== "voice" || !text) return;
+  state.lastSpoken = text;
+  if ($("voice-status")) $("voice-status").textContent = t("speaking");
+  $("voice-orb")?.classList.add("speaking");
+  try {
+    await speakText(text, state.settings.explainLang);
+  } catch (error) {
+    console.warn(error);
+  } finally {
+    $("voice-orb")?.classList.remove("speaking");
+    if (state.view === "tutor" && state.tutorMode === "voice" && $("voice-status")) {
+      $("voice-status").textContent = t("tapToTalk");
+    }
+  }
+}
+
+async function toggleListen() {
+  if (state.listening) {
+    if (state.listenEngine === "puter") finishPuterListen();
+    else stopListening();
+    state.listening = false;
+    $("mic-btn")?.classList.remove("hot");
+    $("voice-orb")?.classList.remove("listening");
+    $("voice-status").textContent = t("tapToTalk");
+    return;
+  }
+  if (!canListen()) {
+    $("voice-status").textContent = t("micDenied");
+    return;
+  }
+  stopSpeaking();
+  state.listening = true;
+  $("mic-btn")?.classList.add("hot");
+  $("voice-orb")?.classList.add("listening");
+  $("voice-status").textContent = t("listening");
+  try {
+    state.listenEngine = await startListening({
+      lang: $("listen-lang").value,
+      onPartial: (text) => {
+        $("voice-status").textContent = text || t("listening");
+      },
+      onFinal: async (text) => {
+        state.listening = false;
+        $("mic-btn")?.classList.remove("hot");
+        $("voice-orb")?.classList.remove("listening");
+        if (!text) {
+          $("voice-status").textContent = t("noSpeech");
+          return;
+        }
+        await sendTutor(text);
+      },
+      onError: () => {
+        state.listening = false;
+        $("mic-btn")?.classList.remove("hot");
+        $("voice-orb")?.classList.remove("listening");
+        $("voice-status").textContent = t("micDenied");
+      },
+    });
+  } catch {
+    state.listening = false;
+    $("mic-btn")?.classList.remove("hot");
+    $("voice-orb")?.classList.remove("listening");
+    $("voice-status").textContent = t("micDenied");
+  }
 }
 
 function updateAiStatus() {
@@ -389,12 +522,13 @@ function renderChat() {
 }
 
 function renderChips() {
+  const ru = state.settings.explainLang === "ru";
   const chips = [
-    [t("hint"), "Give me a hint, but not the full answer."],
-    [t("quizMe"), "Quiz me with one short Ancient Greek question."],
-    [t("parse"), "Give me one Greek form from our work and ask me to parse it."],
-    [t("roleplay"), "Start a short roleplay in simple Ancient Greek."],
-    [t("fromText"), "Ask me about the loaded text."],
+    [t("hint"), ru ? "Дай подсказку, но не полный ответ." : "Give me a hint, but not the full answer."],
+    [t("quizMe"), ru ? "Проверь меня одним коротким вопросом по древнегреческому." : "Quiz me with one short Ancient Greek question."],
+    [t("parse"), ru ? "Дай одну греческую форму и попроси меня её разобрать." : "Give me one Greek form from our work and ask me to parse it."],
+    [t("roleplay"), ru ? "Начни короткий диалог на простом древнегреческом." : "Start a short roleplay in simple Ancient Greek."],
+    [t("fromText"), ru ? "Спроси меня о загруженном тексте." : "Ask me about the loaded text."],
   ];
   $("tutor-chips").innerHTML = "";
   chips.forEach(([label, prompt]) => {
@@ -441,6 +575,7 @@ async function sendTutor(text) {
         settings: state.settings,
         corpus: state.corpus,
         lessonTitle: state.lesson ? loc(state.lesson.title) : "",
+        voiceMode: state.tutorMode === "voice",
       }),
     },
     ...state.chat.filter((msg) => msg !== pending).map((msg) => ({ role: msg.role, content: msg.content })),
@@ -460,6 +595,8 @@ async function sendTutor(text) {
     $("send-btn").disabled = false;
     saveState();
     renderChat();
+    renderTutorMode();
+    if (state.tutorMode === "voice") await speakTutor(pending.content);
   }
 }
 
@@ -468,14 +605,14 @@ function renderLibrary() {
   SAMPLE_TEXTS.forEach((sample) => {
     const row = document.createElement("div");
     row.className = "sample";
-    row.innerHTML = `<span>${sample.title}</span>`;
+    row.innerHTML = `<span>${sampleTitle(sample)}</span>`;
     const btn = document.createElement("button");
     btn.className = "ghost";
     btn.type = "button";
     btn.textContent = t("analyze");
     btn.addEventListener("click", () => {
       $("corpus-input").value = sample.text;
-      useCorpus(sample.title, sample.text, sample.dialectHint);
+      useCorpus(sampleTitle(sample), sample.text, sample.dialectHint);
     });
     row.appendChild(btn);
     $("sample-list").appendChild(row);
@@ -492,13 +629,13 @@ function renderProfile() {
   const vocab = state.corpus.vocab
     .map(
       (item) =>
-        `<div class="vocab-item"><span class="greek">${item.form}</span><span>${item.gloss || "—"} · ${item.count}</span></div>`
+        `<div class="vocab-item"><span class="greek">${item.form}</span><span>${locGloss(item.gloss) || "—"} · ${item.count}</span></div>`
     )
     .join("");
   box.innerHTML = `
     <p><strong>${state.corpus.title}</strong></p>
-    <p>${t("dialect")}: <strong>${state.corpus.dialect}</strong> (${state.corpus.confidence})</p>
-    <p class="muted">${state.corpus.notes.join(" ")}</p>
+    <p>${t("dialect")}: <strong>${locDialect(state.corpus.dialect)}</strong> (${locConfidence(state.corpus.confidence)})</p>
+    <p class="muted">${styleNotes(state.corpus, state.settings.uiLang).join(" ")}</p>
     <h3>${t("vocab")}</h3>
     <div class="vocab-list">${vocab}</div>
   `;
@@ -512,7 +649,7 @@ function useCorpus(title, text, hint) {
   }
   state.corpus = analyzeCorpus(title, text, hint);
   saveState();
-  $("library-status").textContent = `${state.corpus.title} · ${state.corpus.dialect}`;
+  $("library-status").textContent = `${state.corpus.title} · ${locDialect(state.corpus.dialect)}`;
   renderProfile();
   renderHome();
   buildDeck();
@@ -522,10 +659,10 @@ function buildDeck() {
   if (state.corpus?.vocab?.length) {
     state.cards = state.corpus.vocab.map((item) => [
       item.form,
-      item.gloss || lookupGloss(item.form) || "from your text",
+      locGloss(item.gloss || lookupGloss(item.form) || "from your text"),
     ]);
   } else {
-    state.cards = CORE_CARDS.slice();
+    state.cards = CORE_CARDS.map(([greek, gloss]) => [greek, locGloss(gloss)]);
   }
   state.cardIndex = 0;
   state.cardFlipped = false;
@@ -634,6 +771,20 @@ function bind() {
   $("check-btn").addEventListener("click", gradeExercise);
   $("next-btn").addEventListener("click", nextExercise);
   $("send-btn").addEventListener("click", () => sendTutor());
+  $("voice-mode-btn").addEventListener("click", () => {
+    state.tutorMode = "voice";
+    saveState();
+    renderTutorMode();
+  });
+  $("text-mode-btn").addEventListener("click", () => {
+    state.tutorMode = "text";
+    stopVoiceSession();
+    saveState();
+    renderTutorMode();
+  });
+  $("mic-btn").addEventListener("click", () => toggleListen());
+  $("hear-again-btn").addEventListener("click", () => speakTutor(state.lastSpoken || t("welcomeTutor")));
+  $("stop-voice-btn").addEventListener("click", () => stopVoiceSession());
   $("signin-btn").addEventListener("click", async () => {
     $("ai-status").textContent = t("waitingSignIn");
     try {
@@ -664,9 +815,27 @@ function bind() {
   $("file-input").addEventListener("change", async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    const text = await file.text();
-    $("corpus-input").value = text;
-    useCorpus(file.name.replace(/\.[^.]+$/, ""), text);
+    const title = file.name.replace(/\.[^.]+$/, "");
+    try {
+      let text = "";
+      if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+        $("library-status").textContent = t("readingPdf");
+        text = await extractPdfText(file);
+        if (!text) {
+          $("library-status").textContent = t("pdfEmpty");
+          return;
+        }
+      } else {
+        text = await file.text();
+      }
+      $("corpus-input").value = text;
+      useCorpus(title, text);
+    } catch (error) {
+      console.warn(error);
+      $("library-status").textContent = t("pdfError");
+    } finally {
+      event.target.value = "";
+    }
   });
   $("show-card").addEventListener("click", () => {
     state.cardFlipped = true;
@@ -701,6 +870,9 @@ function bind() {
     renderLibrary();
     renderChat();
     updateAiStatus();
+    renderTutorMode();
+    buildDeck();
+    renderPractice();
     $("settings-drawer").classList.remove("open");
   });
 }
@@ -715,6 +887,7 @@ function init() {
   renderLibrary();
   renderChat();
   updateAiStatus();
+  renderTutorMode();
 }
 
 init();

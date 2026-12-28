@@ -7,15 +7,16 @@ Live site: [https://code-n-cry.github.io/lena-greek/](https://code-n-cry.github.
 ## What it does
 
 - Guided lessons: alphabet, articles, `εἰμί`, present verbs, noun cases, and first readings
-- Conversational AI tutor with hints, parsing, translation, and roleplay
-- Library: paste or upload a Greek text (`.txt`, `.md`)
+- Voice conversation with the tutor, plus text chat
+- Russian interface by default, with an English switch in Settings
+- Library: paste or upload a Greek text (`.txt`, `.md`, `.pdf`)
 - Style adaptation: detects Homeric, Attic, or Koine habits and reuses the loaded vocabulary
 - Practice: flashcards and quizzes from the core lexicon or from your text
 - Works on GitHub Pages with no backend
 
 ## AI setup
 
-The default provider is [Puter.js](https://docs.puter.com/AI/). On the first tutor message the site asks you to sign in to Puter. New accounts receive free credits, and usage is billed to the signed-in user rather than to this repository.
+The default provider is [Puter.js](https://docs.puter.com/AI/). Puter is a sign-in service that lets this static site use AI and speech without storing a secret key in the repository. On the first tutor message the site asks you to sign in to Puter. New accounts receive free credits, and usage is billed to the signed-in user rather than to this repository.
 
 You can also paste your own key in Settings:
 
