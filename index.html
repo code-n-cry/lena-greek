@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Glaux — Ancient Greek tutor</title>
+  <meta name="description" content="A Duolingo-style Ancient Greek tutor that adapts to the texts you load." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:wght@400;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/app.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231f6f78'/%3E%3Ccircle cx='24' cy='28' r='8' fill='%23f4efe4'/%3E%3Ccircle cx='40' cy='28' r='8' fill='%23f4efe4'/%3E%3Ccircle cx='24' cy='28' r='3.5' fill='%231d2430'/%3E%3Ccircle cx='40' cy='28' r='3.5' fill='%231d2430'/%3E%3Cpath d='M32 34 l-5 8 h10 z' fill='%23c4922a'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="owl" aria-hidden="true">
+          <svg width="34" height="34" viewBox="0 0 64 64">
+            <circle cx="24" cy="28" r="8" fill="#f4efe4"/>
+            <circle cx="40" cy="28" r="8" fill="#f4efe4"/>
+            <circle cx="24" cy="28" r="3.5" fill="#1d2430"/>
+            <circle cx="40" cy="28" r="3.5" fill="#1d2430"/>
+            <path d="M32 34 l-5 8 h10 z" fill="#c4922a"/>
+          </svg>
+        </div>
+        <div>
+          <h1 id="brand-name">Glaux</h1>
+          <p id="brand-tag">Ancient Greek tutor</p>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="pill" id="xp-pill">0 XP</div>
+        <div class="pill" id="streak-pill">0</div>
+        <button class="icon-btn" id="settings-btn" type="button">Settings</button>
+      </div>
+    </header>
+
+    <section class="view active" id="view-home">
+      <div class="hero">
+        <div>
+          <h2 id="hero-title">Learn Ancient Greek the way a tutor would teach it.</h2>
+          <p id="hero-copy">Short lessons, a patient conversation partner, and a Library that lets Glaux follow the style of the text you actually want to read.</p>
+          <div class="hero-actions">
+            <button class="primary" id="continue-btn" type="button">Continue</button>
+            <button class="ghost" id="open-tutor-btn" type="button">Talk to Glaux</button>
+          </div>
+        </div>
+        <div class="panel" id="home-corpus">
+          <h3 id="active-text-label">Active text</h3>
+          <p class="muted" id="home-corpus-copy">No text loaded yet.</p>
+        </div>
+      </div>
+      <div class="path" id="lesson-path"></div>
+    </section>
+
+    <section class="view" id="view-lesson">
+      <div class="panel exercise">
+        <div class="row" style="justify-content:space-between">
+          <button class="ghost" id="leave-lesson" type="button">Learn</button>
+          <strong id="lesson-progress">1 / 6</strong>
+        </div>
+        <div class="prompt" id="exercise-prompt"></div>
+        <div id="exercise-body"></div>
+        <div class="feedback" id="exercise-feedback"></div>
+        <div class="lesson-actions">
+          <button class="primary" id="check-btn" type="button">Check</button>
+          <button class="ghost hidden" id="next-btn" type="button">Continue</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-tutor">
+      <div class="chat-shell">
+        <div class="chat-head">
+          <div class="chips" id="tutor-chips"></div>
+          <div class="row" style="margin-top:8px">
+            <button class="ghost" id="signin-btn" type="button">Sign in for AI</button>
+            <span class="muted" id="ai-status"></span>
+          </div>
+        </div>
+        <div class="messages" id="messages"></div>
+        <div class="composer">
+          <div class="composer-tools">
+            <button class="ghost" id="keyboard-btn" type="button">Greek keys</button>
+          </div>
+          <div class="keyboard" id="keyboard"></div>
+          <div class="composer-row" style="margin-top:8px">
+            <input id="chat-input" autocomplete="off" />
+            <button class="primary" id="send-btn" type="button">Send</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-library">
+      <div class="library-grid">
+        <div class="panel">
+          <h2 id="load-text-label">Load a text</h2>
+          <textarea id="corpus-input"></textarea>
+          <div class="row" style="margin-top:10px">
+            <label class="ghost" style="display:inline-flex;align-items:center">
+              <input id="file-input" type="file" accept=".txt,.md,text/plain" hidden />
+              <span id="upload-label">Upload .txt or .md</span>
+            </label>
+            <button class="primary" id="analyze-btn" type="button">Use this text</button>
+            <button class="ghost" id="clear-corpus-btn" type="button">Clear text</button>
+          </div>
+          <p class="muted" id="library-status"></p>
+          <h3 id="samples-label">Sample texts</h3>
+          <div class="sample-list" id="sample-list"></div>
+        </div>
+        <div class="panel">
+          <h2 id="style-label">How Glaux will adapt</h2>
+          <div id="corpus-profile"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-practice">
+      <div class="practice-grid">
+        <div class="panel">
+          <h2 id="cards-label">Flashcards</h2>
+          <div class="practice-card" id="flashcard">
+            <div>
+              <div class="front" id="card-front">λόγος</div>
+              <p class="muted hidden" id="card-back">word</p>
+            </div>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <button class="ghost" id="show-card" type="button">Show answer</button>
+            <button class="primary" id="knew-card" type="button">I knew it</button>
+            <button class="ghost" id="again-card" type="button">Again</button>
+          </div>
+        </div>
+        <div class="panel">
+          <h2 id="quiz-label">Quick quiz</h2>
+          <p class="prompt" id="quiz-prompt"></p>
+          <div class="options" id="quiz-options"></div>
+          <p class="feedback" id="quiz-feedback"></p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="nav">
+    <button class="active" data-view="home" type="button">Learn</button>
+    <button data-view="tutor" type="button">Tutor</button>
+    <button data-view="library" type="button">Library</button>
+    <button data-view="practice" type="button">Practice</button>
+  </nav>
+
+  <div class="drawer" id="settings-drawer">
+    <form class="drawer-card" id="settings-form">
+      <h2 id="settings-title">Settings</h2>
+      <label>Interface language
+        <select id="ui-lang">
+          <option value="en">English</option>
+          <option value="ru">Русский</option>
+        </select>
+      </label>
+      <label>Explanation language
+        <select id="explain-lang">
+          <option value="en">English</option>
+          <option value="ru">Русский</option>
+        </select>
+      </label>
+      <label>Level
+        <select id="level">
+          <option value="beginner">Beginner</option>
+          <option value="intermediate">Intermediate</option>
+          <option value="advanced">Advanced</option>
+        </select>
+      </label>
+      <label>AI provider
+        <select id="provider">
+          <option value="puter">Puter (sign in, no key in this site)</option>
+          <option value="openrouter">OpenRouter</option>
+          <option value="groq">Groq</option>
+          <option value="gemini">Google Gemini</option>
+        </select>
+      </label>
+      <label>API key
+        <input id="api-key" type="password" autocomplete="off" />
+      </label>
+      <label>Model
+        <input id="model" />
+      </label>
+      <p class="muted" id="puter-hint"></p>
+      <div class="row">
+        <button class="primary" type="submit">Save</button>
+        <button class="ghost" id="close-settings" type="button">Close</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="https://js.puter.com/v2/"></script>
+  <script>
+    if (window.puter) window.puter.quiet = true;
+  </script>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

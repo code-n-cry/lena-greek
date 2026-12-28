@@ -1,0 +1,13 @@
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
+.idea
+.vscode
+node_modules
+package.json
+package-lock.json
+verify.mjs
+shot-*.png
+*.png
