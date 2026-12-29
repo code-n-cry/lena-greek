@@ -3,6 +3,7 @@ const DEFAULT_MODELS = {
   openrouter: "openrouter/free",
   groq: "llama-3.3-70b-versatile",
   gemini: "gemini-2.0-flash",
+  deepseek: "deepseek-flash",
 };
 
 export function defaultModel(provider) {
@@ -91,7 +92,7 @@ async function chatPuter(messages, settings, onDelta) {
   return extractText(result?.message?.content ?? result?.text ?? result);
 }
 
-async function chatOpenAICompat(url, apiKey, model, messages, extraHeaders, onDelta) {
+async function chatOpenAICompat(url, apiKey, model, messages, extraHeaders, onDelta, extraBody = {}) {
   const response = await fetch(url, {
     method: "POST",
     headers: {
@@ -104,6 +105,7 @@ async function chatOpenAICompat(url, apiKey, model, messages, extraHeaders, onDe
       messages,
       temperature: 0.5,
       stream: Boolean(onDelta),
+      ...extraBody,
     }),
   });
   if (!response.ok) {
@@ -197,6 +199,17 @@ export async function chatComplete(messages, settings, onDelta) {
     );
   }
   if (provider === "gemini") return chatGemini(settings.apiKey, model, messages, onDelta);
+  if (provider === "deepseek") {
+    return chatOpenAICompat(
+      "https://api.deepseek.com/chat/completions",
+      settings.apiKey,
+      model,
+      messages,
+      {},
+      onDelta,
+      { thinking: { type: "disabled" } }
+    );
+  }
   throw new Error("Unknown provider");
 }
 

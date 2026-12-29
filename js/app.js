@@ -163,6 +163,7 @@ function applyI18n() {
   $("level").options[1].textContent = t("intermediate");
   $("level").options[2].textContent = t("advanced");
   $("provider").options[0].textContent = t("providerPuter");
+  $("provider").options[4].textContent = t("providerDeepSeek");
   $("active-text-label").textContent = t("activeText");
   $("leave-lesson").textContent = t("home");
   $("check-btn").textContent = t("check");

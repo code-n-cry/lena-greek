@@ -431,6 +431,8 @@ textarea { min-height: 160px; resize: vertical; }
 
 .drawer-card {
   width: min(520px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
   background: var(--card);
   border-radius: 22px;
   padding: 18px;

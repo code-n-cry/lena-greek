@@ -23,6 +23,7 @@ You can also paste your own key in Settings:
 - OpenRouter
 - Groq
 - Google Gemini
+- DeepSeek
 
 Keys stay in `localStorage` on your device. Do not commit keys to this repository.
 
